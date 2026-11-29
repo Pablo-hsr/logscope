@@ -33,8 +33,18 @@ def main():
     if len(sys.argv)<2:
         print("Uso: python3 logscope.py <arquivo_log>")
         sys.exit(1)
-
-    falhas = analisar(sys.argv[1])
+    try:
+        falhas = analisar(sys.argv[1])
+    except FileNotFoundError:
+        print(f"Erro: arquivo '{sys.argv[1]}' não encontrado.", file=sys.stderr)
+        sys.exit(1)
+    except PermissionError:
+        print(
+            f"Erro: sem permissão para ler '{sys.argv[1]}.' Tente usando o comando 'sudo'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    
 
     print(f"Tentativas de login falhas: {len(falhas)}")
 
