@@ -26,7 +26,7 @@ def salvar_falha(conexao, falha):
         """,
         (
             falha["timestamp"],
-            "failed_login",
+            falha["tipo"],
             falha["usuario"],
             falha["ip"],
             falha["linha"],

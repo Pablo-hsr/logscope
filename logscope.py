@@ -1,76 +1,102 @@
 import re
 import sys
 from collections import Counter
+
 from logbase import criar_banco, salvar_falha, listar_eventos
 
-PADRAO_FALHA = re.compile(
-    r"^(?P<timestamp>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+"
-    r".*Failed password for (?:invalid user )?(?P<usuario>\S+) "
-    r"from (?P<ip>\d+\.\d+\.\d+\.\d+)"
-)
+TIMESTAMP = r"^(?P<timestamp>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+"
+IP = r"(?P<ip>[0-9a-fA-F:.]+)"  # IPv4 e IPv6
+
+PADROES = {
+    "failed_password": re.compile(
+        TIMESTAMP
+        + r".*Failed password for (?:invalid user )?(?P<usuario>\S+) from "
+        + IP
+    ),
+    "failed_publickey": re.compile(
+        TIMESTAMP
+        + r".*Failed publickey for (?:invalid user )?(?P<usuario>\S+) from "
+        + IP
+    ),
+    "invalid_user": re.compile(
+        TIMESTAMP + r".*Invalid user (?P<usuario>\S+) from " + IP
+    ),
+}
+
 
 def analisar(caminho):
-    falhas = []
+    eventos = []
 
     with open(caminho, "r", encoding="utf-8") as arquivo:
         for linha in arquivo:
-            resultado = PADRAO_FALHA.search(linha)
+            for tipo, padrao in PADROES.items():
+                resultado = padrao.search(linha)
+                if resultado:
+                    eventos.append({
+                        "tipo": tipo,
+                        "timestamp": resultado.group("timestamp"),
+                        "usuario": resultado.group("usuario"),
+                        "ip": resultado.group("ip"),
+                        "linha": linha.strip(),
+                    })
+                    break
 
-            if resultado:
-                falhas.append({
-                    "timestamp": resultado.group("timestamp"),
-                    "usuario": resultado.group("usuario"),
-                    "ip": resultado.group("ip"),
-                    "linha": linha.strip(),
-                })
-    return falhas
+    return eventos
 
-def top_ips(falhas, limite=10):
-    contador = Counter(f["ip"] for f in falhas)
+
+def top_ips(eventos, limite=10):
+    # "invalid_user" fica de fora: o sshd registra essa linha E a de
+    # "Failed password" para a mesma tentativa, e contaria em dobro.
+    contador = Counter(e["ip"] for e in eventos if e["tipo"] != "invalid_user")
     return contador.most_common(limite)
 
+
 def main():
-    if len(sys.argv)<2:
+    if len(sys.argv) < 2:
         print("Uso: python3 logscope.py <arquivo_log>")
         sys.exit(1)
+
     try:
-        falhas = analisar(sys.argv[1])
+        eventos = analisar(sys.argv[1])
     except FileNotFoundError:
         print(f"Erro: arquivo '{sys.argv[1]}' não encontrado.", file=sys.stderr)
         sys.exit(1)
     except PermissionError:
         print(
-            f"Erro: sem permissão para ler '{sys.argv[1]}.' Tente usando o comando 'sudo'",
+            f"Erro: sem permissão para ler '{sys.argv[1]}'. Tente com sudo.",
             file=sys.stderr,
         )
         sys.exit(1)
-    
 
-    print(f"Tentativas de login falhas: {len(falhas)}")
+    print(f"Eventos suspeitos encontrados: {len(eventos)}")
+    for tipo, total in Counter(e["tipo"] for e in eventos).most_common():
+        print(f"- {tipo}: {total}")
 
-    for falha in falhas:
-         print(
-            f"- Data: {falha['timestamp']} | "
-            f"Usuario: {falha['usuario']} | "
-            f"IP: {falha['ip']}"
+    print()
+    for e in eventos:
+        print(
+            f"- Data: {e['timestamp']} | "
+            f"Tipo: {e['tipo']} | "
+            f"Usuario: {e['usuario']} | "
+            f"IP: {e['ip']}"
         )
 
     print("\nIPs com mais tentativas de falhas: ")
-    for ip, total in top_ips(falhas):
+    for ip, total in top_ips(eventos):
         print(f"- {ip}: {total} tentativa(s)")
 
-    if falhas:
+    if eventos:
         conexao = criar_banco()
-
-        for falha in falhas:
-            salvar_falha(conexao, falha)
+        for e in eventos:
+            salvar_falha(conexao, e)
         conexao.commit()
-        
+
         print("\nEventos salvos no banco: ")
         for evento in listar_eventos(conexao):
             print(evento)
+
         conexao.close()
 
-    
+
 if __name__ == "__main__":
     main()
