@@ -32,7 +32,7 @@ def salvar_falha(conexao, falha):
             falha["linha"],
         ),
     )
-    conexao.commit()
+    
 
 def listar_eventos(conexao):
     resultado = conexao.execute(

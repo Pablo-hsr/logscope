@@ -64,7 +64,8 @@ def main():
 
         for falha in falhas:
             salvar_falha(conexao, falha)
-
+        conexao.commit()
+        
         print("\nEventos salvos no banco: ")
         for evento in listar_eventos(conexao):
             print(evento)
