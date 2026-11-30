@@ -12,7 +12,7 @@ def criar_banco(caminho_banco="logscope.db"):
             event_type TEXT,
             username TEXT,
             ip_address TEXT,
-            raw_line TEXT
+            raw_line TEXT UNIQUE
         )
 """)
     conexao.commit()
@@ -21,7 +21,7 @@ def criar_banco(caminho_banco="logscope.db"):
 def salvar_falha(conexao, falha):
     conexao.execute(
         """
-        INSERT INTO events (timestamp, event_type, username, ip_address, raw_line)
+        INSERT OR IGNORE INTO events (timestamp, event_type, username, ip_address, raw_line)
         VALUES (?, ?, ?, ?, ?)
         """,
         (
