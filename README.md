@@ -13,7 +13,7 @@ Analisador de logs de autenticação SSH escrito em Python. Lê um arquivo `auth
 
 ## Requisitos
 
-- Python 3.8 ou superior
+- Python 3.9 ou superior
 - Nenhuma dependência externa (usa apenas a biblioteca padrão: `re`, `sys`, `sqlite3`, `collections`)
 
 ## Como usar
