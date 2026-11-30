@@ -1,5 +1,7 @@
 # LogScope
 
+[![Testes](https://github.com/Pablo-hsr/logscope/actions/workflows/tests.yml/badge.svg)](https://github.com/Pablo-hsr/logscope/actions/workflows/tests.yml)
+
 Analisador de logs de autenticação SSH escrito em Python. Lê um arquivo `auth.log`, identifica tentativas de acesso suspeitas, mostra quais IPs mais tentaram e guarda os eventos em um banco SQLite para consultas posteriores.
 
 ## Funcionalidades
